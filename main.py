@@ -4,6 +4,7 @@ import logging
 import uvicorn
 from fastapi import FastAPI, Request, HTTPException, Response
 
+from middlewares.asgi_middleware import LocalhostOnlyMiddleware
 from config.config_data import Config, load_config
 from logic.process import process_message
 from logic.processors.aggregator import QueueManager
@@ -104,6 +105,8 @@ async def main():
     #print(config.wallet.seed_phrase)
     await wallet_storage.update_wallets()
     await queue_manager.init_queue()
+
+    app.add_middleware(LocalhostOnlyMiddleware)
 
     app.state.wallets = wallet_storage
     app.state.queues = queue_manager

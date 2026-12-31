@@ -19,7 +19,7 @@ app = FastAPI()
 format = '[{asctime}] #{levelname:8} {filename}:{lineno} - {name} - {message}'
 
 logging.basicConfig(
-    level=logging.DEBUG,
+    level=logging.INFO,
     format=format,
     style='{'
 )
@@ -65,13 +65,16 @@ async def process_send(resp: Request, msg: SendRequest):
     logger.info(f"Start process message: {msg.currency}, {msg.type}")
     try:
         result: dict = await process_message(msg, resp.app.state.wallets, resp.app.state.queues)
-    except Exception as err:
-        logger.error(f'Critical error during transaction execute: {err}')
+    except Exception:
+        logger.exception('Critical error during transaction execution')
         return {
             'ok': False,
             'tx_hash': None,
-            'message': err
+            'message': 'Не удалось обработать покупку. Обратитесь в поддержку.'
         }
+    if not isinstance(result, dict):
+        logger.error("Unexpected purchase result: %s", type(result).__name__)
+        return {'ok': False, 'tx_hash': None, 'message': 'Не удалось получить результат покупки.'}
     if not result.get('status'):
         logger.error(f'Failed process message: {result.get("message")}')
         return {
